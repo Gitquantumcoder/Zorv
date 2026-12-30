@@ -51,6 +51,10 @@ function parseInline(text: string): InlineNode[] {
   return nodes;
 }
 
+function isBlockquoteLine(line: string): boolean {
+  return line === '>' || line.startsWith('> ');
+}
+
 export function parseMarkdown(text: string): Block[] {
   const lines = text.split('\n');
   const blocks: Block[] = [];
@@ -90,10 +94,10 @@ export function parseMarkdown(text: string): Block[] {
       continue;
     }
 
-    if (line.startsWith('> ')) {
+    if (isBlockquoteLine(line)) {
       const quoteLines: string[] = [];
-      while (i < lines.length && lines[i].startsWith('> ')) {
-        quoteLines.push(lines[i].slice(2));
+      while (i < lines.length && isBlockquoteLine(lines[i])) {
+        quoteLines.push(lines[i] === '>' ? '' : lines[i].slice(2));
         i += 1;
       }
       blocks.push({ type: 'blockquote', content: parseInline(quoteLines.join(' ')) });
@@ -128,7 +132,7 @@ export function parseMarkdown(text: string): Block[] {
       lines[i].trim() !== '' &&
       !lines[i].startsWith('```') &&
       !/^(#{1,4})\s+/.test(lines[i]) &&
-      !lines[i].startsWith('> ') &&
+      !isBlockquoteLine(lines[i]) &&
       !/^[-*]\s+/.test(lines[i]) &&
       !/^\d+\.\s+/.test(lines[i]) &&
       !/^(---|\*\*\*)$/.test(lines[i].trim())
