@@ -50,10 +50,29 @@ test('parseMarkdown handles inline styles', () => {
 
 test('parseMarkdown keeps empty quote markers inside blockquotes', () => {
   assert.deepEqual(parseMarkdown('>'), [
-    { type: 'blockquote', content: [] },
+    { type: 'blockquote', content: [{ type: 'break' }] },
   ]);
   assert.deepEqual(parseMarkdown('> First line\n>\n> Third line'), [
-    { type: 'blockquote', content: [{ type: 'text', text: 'First line  Third line' }] },
+    {
+      type: 'blockquote',
+      content: [
+        { type: 'text', text: 'First line' },
+        { type: 'break' },
+        { type: 'break' },
+        { type: 'text', text: 'Third line' },
+      ],
+    },
+  ]);
+  assert.deepEqual(parseMarkdown('> First line\r\n>\r\n> Third line'), [
+    {
+      type: 'blockquote',
+      content: [
+        { type: 'text', text: 'First line' },
+        { type: 'break' },
+        { type: 'break' },
+        { type: 'text', text: 'Third line' },
+      ],
+    },
   ]);
 });
 

@@ -1,5 +1,6 @@
 export type InlineNode =
   | { type: 'text'; text: string }
+  | { type: 'break' }
   | { type: 'code'; text: string }
   | { type: 'strong'; text: string }
   | { type: 'em'; text: string }
@@ -52,7 +53,8 @@ function parseInline(text: string): InlineNode[] {
 }
 
 function isBlockquoteLine(line: string): boolean {
-  return line === '>' || line.startsWith('> ');
+  const normalized = line.endsWith('\r') ? line.slice(0, -1) : line;
+  return normalized === '>' || normalized.startsWith('> ');
 }
 
 export function parseMarkdown(text: string): Block[] {
@@ -97,10 +99,25 @@ export function parseMarkdown(text: string): Block[] {
     if (isBlockquoteLine(line)) {
       const quoteLines: string[] = [];
       while (i < lines.length && isBlockquoteLine(lines[i])) {
-        quoteLines.push(lines[i] === '>' ? '' : lines[i].slice(2));
+        const quoteLine = lines[i].endsWith('\r') ? lines[i].slice(0, -1) : lines[i];
+        quoteLines.push(quoteLine === '>' ? '' : quoteLine.slice(2));
         i += 1;
       }
-      blocks.push({ type: 'blockquote', content: parseInline(quoteLines.join(' ')) });
+      const quoteContent: InlineNode[] = [];
+      for (const quoteLine of quoteLines) {
+        if (quoteLine === '') {
+          if (quoteContent.length > 0 && quoteContent[quoteContent.length - 1].type !== 'break') {
+            quoteContent.push({ type: 'break' });
+          }
+          quoteContent.push({ type: 'break' });
+          continue;
+        }
+        if (quoteContent.length > 0 && quoteContent[quoteContent.length - 1].type !== 'break') {
+          quoteContent.push({ type: 'text', text: ' ' });
+        }
+        quoteContent.push(...parseInline(quoteLine));
+      }
+      blocks.push({ type: 'blockquote', content: quoteContent });
       continue;
     }
 

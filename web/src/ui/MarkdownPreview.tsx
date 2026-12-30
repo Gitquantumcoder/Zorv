@@ -7,6 +7,8 @@ function renderInline(nodes: InlineNode[]): ReactNode[] {
     switch (node.type) {
       case 'text':
         return node.text;
+      case 'break':
+        return <br key={key} />;
       case 'code':
         return <code key={key}>{node.text}</code>;
       case 'strong':
